@@ -1,0 +1,1059 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DOKLE? — Kotor → Subotica</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+
+  <style>
+    :root {
+      --bg-dark: #0b0f19;
+      --bg-card: #131a2a;
+      --bg-card-hover: #1a2338;
+      --bg-input: #0d1320;
+      --border: #26324d;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+      --success: #10b981;
+      --success-bg: rgba(16, 185, 129, 0.15);
+      --danger: #ef4444;
+      --danger-bg: rgba(239, 68, 68, 0.15);
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    header {
+      background-color: var(--bg-card);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      z-index: 1000;
+    }
+
+    .brand { display: flex; align-items: center; gap: 12px; }
+
+    .brand h1 {
+      font-size: 1.6rem;
+      font-weight: 800;
+      letter-spacing: 1px;
+      color: var(--accent);
+    }
+
+    .route-badge {
+      background: rgba(56, 189, 248, 0.12);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    .header-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      padding: 10px 16px;
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    button:active { transform: scale(0.97); }
+
+    .btn-primary { background: var(--accent); color: #0b0f19; }
+    .btn-primary:hover { background: #7dd3fc; }
+
+    .btn-secondary {
+      background: var(--bg-card-hover);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+    }
+    .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+
+    .btn-success { background: var(--success); color: #052e16; }
+    .btn-success:hover { background: #34d399; }
+
+    .btn-danger {
+      background: var(--danger-bg);
+      color: var(--danger);
+      border: 1px solid rgba(239, 68, 68, 0.3);
+    }
+    .btn-danger:hover { background: var(--danger); color: white; }
+
+    .main-container {
+      display: grid;
+      grid-template-columns: 440px 1fr;
+      flex: 1;
+      min-height: calc(100vh - 68px);
+    }
+
+    .game-panel {
+      background: var(--bg-card);
+      border-right: 1px solid var(--border);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      overflow-y: auto;
+    }
+
+    .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+
+    .stat-box {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+      text-align: center;
+    }
+
+    .stat-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .stat-value { font-size: 1.2rem; font-weight: 800; color: var(--text-main); }
+    .stat-value.highlight { color: var(--accent); }
+
+    .progress-wrapper {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+    }
+
+    .progress-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      margin-bottom: 8px;
+      color: var(--text-muted);
+    }
+
+    .progress-track {
+      height: 10px;
+      background: #1e293b;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #38bdf8, #10b981);
+      border-radius: 999px;
+      transition: width 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .current-location-text { margin-top: 8px; font-size: 0.85rem; color: var(--text-main); font-weight: 500; }
+
+    .question-card {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .question-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.82rem;
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .question-text { font-size: 1.15rem; line-height: 1.5; font-weight: 600; }
+    .answer-form { display: flex; flex-direction: column; gap: 12px; }
+
+    input[type="text"], input[type="number"], select {
+      width: 100%;
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      color: var(--text-main);
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-family: inherit;
+      outline: none;
+    }
+
+    input[type="text"]:focus, input[type="number"]:focus, select:focus { border-color: var(--accent); }
+
+    .form-buttons { display: flex; gap: 10px; }
+    .form-buttons button { flex: 1; }
+
+    .feedback-box {
+      border-radius: var(--radius);
+      padding: 16px;
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      animation: popIn 0.4s ease;
+    }
+
+    .feedback-box.success {
+      display: flex;
+      background: var(--success-bg);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+    }
+
+    .feedback-box.fail {
+      display: flex;
+      background: var(--danger-bg);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+    }
+
+    .transport-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(11, 15, 25, 0.7);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-weight: 700;
+      color: #7dd3fc;
+      font-size: 1rem;
+    }
+
+    .transport-icon { font-size: 1.5rem; }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: translateY(8px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+
+    .end-card {
+      background: var(--bg-input);
+      border: 1px solid var(--accent);
+      border-radius: var(--radius);
+      padding: 24px;
+      text-align: center;
+      display: none;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .end-card h2 { font-size: 1.5rem; color: var(--accent); }
+    .end-summary { font-size: 1rem; line-height: 1.6; color: var(--text-main); }
+
+    .map-panel {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      min-height: 450px;
+      background: #090d16;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #map { width: 100%; height: 100%; z-index: 1; }
+
+    .map-fallback {
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      padding: 20px;
+      text-align: center;
+    }
+
+    .player-marker {
+      background: #38bdf8;
+      border: 3px solid #ffffff;
+      border-radius: 50%;
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.95);
+      display: flex !important;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+    }
+
+    .city-label {
+      background: rgba(19, 26, 42, 0.9);
+      border: 1px solid #334155;
+      color: #f8fafc;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 8, 15, 0.85);
+      z-index: 2000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-overlay.active { display: flex; }
+
+    .modal-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      width: 100%;
+      max-width: 900px;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal-header {
+      padding: 18px 24px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .modal-header h2 { font-size: 1.25rem; }
+
+    .modal-body {
+      padding: 24px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+
+    .editor-section {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+    }
+
+    .editor-section h3 { font-size: 1.05rem; margin-bottom: 6px; color: var(--accent); }
+    .editor-desc { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 16px; }
+
+    .transports-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 12px;
+    }
+
+    .transport-edit-item {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      background: var(--bg-card);
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .transport-edit-item label { font-size: 0.8rem; font-weight: 700; color: var(--accent); }
+
+    .question-edit-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .q-edit-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .q-edit-number { font-weight: 700; color: var(--accent); font-size: 0.9rem; }
+    .answers-list { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+    .answer-row { display: grid; grid-template-columns: 1fr 130px 42px; gap: 8px; align-items: center; }
+
+    .modal-footer {
+      padding: 16px 24px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: var(--bg-card);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: var(--success);
+      color: #052e16;
+      font-weight: 700;
+      padding: 12px 20px;
+      border-radius: 10px;
+      z-index: 3000;
+      opacity: 0;
+      transform: translateY(20px);
+      pointer-events: none;
+      transition: all 0.3s ease;
+    }
+
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 900px) {
+      .main-container { grid-template-columns: 1fr; }
+      .game-panel { border-right: none; border-bottom: 1px solid var(--border); }
+      .map-panel { height: 420px; }
+      .answer-row { grid-template-columns: 1fr 110px 38px; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <h1>DOKLE?</h1>
+      <span class="route-badge">Kotor → Subotica</span>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="btn-secondary" id="btnOpenEditor">✏️ Uredi pitanja</button>
+      <button type="button" class="btn-secondary" id="btnResetDefaults">↺ Vrati početna pitanja</button>
+      <button type="button" class="btn-primary" id="btnRestartGame">🔄 Ponovo</button>
+    </div>
+  </header>
+
+  <div class="main-container">
+    <div class="game-panel">
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-label">Pitanje</div>
+          <div class="stat-value" id="statQuestion">1 / 10</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Pređeno</div>
+          <div class="stat-value highlight" id="statKm">0 km</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Do Subotice</div>
+          <div class="stat-value" id="statRemaining">895 km</div>
+        </div>
+      </div>
+
+      <div class="progress-wrapper">
+        <div class="progress-header">
+          <span>Kotor (0 km)</span>
+          <span id="progressPercent">0%</span>
+          <span id="totalRouteLabel">Subotica (895 km)</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+        <div class="current-location-text" id="currentLocationText">
+          📍 Trenutna pozicija: <strong>Kotor</strong>
+        </div>
+      </div>
+
+      <div class="question-card" id="questionCard">
+        <div class="question-meta">
+          <span id="qNumberLabel">PITANJE 1 OD 10</span>
+          <span id="qPoolInfo">Upiši odgovor</span>
+        </div>
+        <div class="question-text" id="questionText">Koji je glavni grad Francuske?</div>
+
+        <form class="answer-form" id="answerForm" autocomplete="off">
+          <input type="text" id="answerInput" placeholder="Upiši svoj odgovor ovdje..." required />
+          <div class="form-buttons">
+            <button type="submit" class="btn-primary" id="btnSubmitAnswer">Potvrdi odgovor</button>
+            <button type="button" class="btn-secondary" id="btnSkipQuestion">Preskoči (0 km)</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="feedback-box" id="feedbackBox">
+        <div id="feedbackMessage" style="font-weight: 600; font-size: 0.98rem;"></div>
+        <div class="transport-badge" id="transportBadge" style="display: none;">
+          <span class="transport-icon" id="transportIcon">🚗</span>
+          <span id="transportText">Prevoz: Automobil</span>
+        </div>
+        <button type="button" class="btn-primary" id="btnNextQuestion" style="margin-top: 4px;">
+          Sljedeće pitanje →
+        </button>
+      </div>
+
+      <div class="end-card" id="endCard">
+        <h2 id="endTitle">🏁 Kraj putovanja!</h2>
+        <div class="end-summary" id="endSummary"></div>
+        <button type="button" class="btn-primary" id="btnPlayAgainEnd">🔄 Igraj ponovo</button>
+      </div>
+    </div>
+
+    <div class="map-panel">
+      <div id="map"></div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="editorModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2>🛠️ Uređivanje igre „DOKLE?“</h2>
+        <button type="button" class="btn-secondary" id="btnCloseEditor">✕ Zatvori</button>
+      </div>
+      <div class="modal-body">
+        <div class="editor-section">
+          <h3>1. Nazivi prevoza po kilometraži</h3>
+          <p class="editor-desc">Promijeni naziv prevoza koji igrač dobija za svaki nivo osvojenih kilometara.</p>
+          <div class="transports-grid" id="transportsEditorGrid"></div>
+        </div>
+        <div class="editor-section">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
+            <div>
+              <h3>2. Pitanja, tačni odgovori i nagrade</h3>
+              <p class="editor-desc" style="margin-bottom: 0;">Za svako pitanje možeš dodati više prihvaćenih odgovora i odrediti koliko kilometara svaki donosi (partija koristi do 10 pitanja).</p>
+            </div>
+            <button type="button" class="btn-success" id="btnAddQuestion">+ Dodaj novo pitanje</button>
+          </div>
+          <div id="questionsEditorList"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-danger" id="btnEditorResetDefaults">↺ Vrati fabrička podešavanja</button>
+        <div style="display: flex; gap: 10px;">
+          <button type="button" class="btn-secondary" id="btnCancelEditor">Odustani</button>
+          <button type="button" class="btn-success" id="btnSaveEditor">💾 Sačuvaj sve izmjene</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">Sačuvano!</div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script>
+    const ROUTE_CITIES = [
+      { name: "Kotor", lat: 42.4247, lng: 18.7712 },
+      { name: "Bar", lat: 42.0931, lng: 19.1003 },
+      { name: "Podgorica", lat: 42.4304, lng: 19.2594 },
+      { name: "Kolašin", lat: 42.8223, lng: 19.5165 },
+      { name: "Mojkovac", lat: 42.9604, lng: 19.5833 },
+      { name: "Bijelo Polje", lat: 43.0383, lng: 19.7476 },
+      { name: "Novi Pazar", lat: 43.1367, lng: 20.5122 },
+      { name: "Priština", lat: 42.6629, lng: 21.1655 },
+      { name: "Vranje", lat: 42.5514, lng: 21.9003 },
+      { name: "Niš", lat: 43.3209, lng: 21.8958 },
+      { name: "Bor", lat: 44.0749, lng: 22.0959 },
+      { name: "Smederevo", lat: 44.6628, lng: 20.9300 },
+      { name: "Beograd", lat: 44.7866, lng: 20.4489 },
+      { name: "Novi Sad", lat: 45.2671, lng: 19.8335 },
+      { name: "Subotica", lat: 46.1005, lng: 19.6651 }
+    ];
+
+    function haversineKm(lat1, lon1, lat2, lon2) {
+      const R = 6371;
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLon = (lon2 - lon1) * Math.PI / 180;
+      const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+        Math.sin(dLon / 2) * Math.sin(dLon / 2);
+      return R * (2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))) * 1.22;
+    }
+
+    const ROUTE_SEGMENTS = [];
+    let TOTAL_ROUTE_KM = 0;
+
+    (function buildRouteMetrics() {
+      let acc = 0;
+      ROUTE_SEGMENTS.push({ ...ROUTE_CITIES[0], distFromStart: 0 });
+      for (let i = 1; i < ROUTE_CITIES.length; i++) {
+        acc += haversineKm(ROUTE_CITIES[i - 1].lat, ROUTE_CITIES[i - 1].lng, ROUTE_CITIES[i].lat, ROUTE_CITIES[i].lng);
+        ROUTE_SEGMENTS.push({ ...ROUTE_CITIES[i], distFromStart: acc });
+      }
+      TOTAL_ROUTE_KM = Math.round(acc);
+    })();
+
+    function getPositionAtKm(km) {
+      const clampedKm = Math.max(0, Math.min(km, TOTAL_ROUTE_KM));
+      if (clampedKm === 0) return { lat: ROUTE_SEGMENTS[0].lat, lng: ROUTE_SEGMENTS[0].lng, nearestCity: "Kotor" };
+      if (clampedKm >= TOTAL_ROUTE_KM) {
+        const last = ROUTE_SEGMENTS[ROUTE_SEGMENTS.length - 1];
+        return { lat: last.lat, lng: last.lng, nearestCity: "Subotica" };
+      }
+      for (let i = 1; i < ROUTE_SEGMENTS.length; i++) {
+        const prev = ROUTE_SEGMENTS[i - 1];
+        const curr = ROUTE_SEGMENTS[i];
+        if (clampedKm >= prev.distFromStart && clampedKm <= curr.distFromStart) {
+          const ratio = (clampedKm - prev.distFromStart) / (curr.distFromStart - prev.distFromStart);
+          return {
+            lat: prev.lat + (curr.lat - prev.lat) * ratio,
+            lng: prev.lng + (curr.lng - prev.lng) * ratio,
+            nearestCity: ratio < 0.5 ? prev.name : curr.name
+          };
+        }
+      }
+      return { lat: ROUTE_SEGMENTS[0].lat, lng: ROUTE_SEGMENTS[0].lng, nearestCity: "Kotor" };
+    }
+
+    const ALLOWED_KM_TIERS = [15, 30, 60, 100, 150, 220];
+    const STORAGE_KEY = "dokle_game_data_v1";
+
+    const DEFAULT_DATA = {
+      transports: {
+        15: { name: "Bicikl", icon: "🚲" },
+        30: { name: "Skuter", icon: "🛵" },
+        60: { name: "Gradski autobus", icon: "🚌" },
+        100: { name: "Automobil", icon: "🚗" },
+        150: { name: "Brzi voz", icon: "🚄" },
+        220: { name: "Avion", icon: "✈️" }
+      },
+      questions: [
+        { question: "Koji je glavni grad Francuske?", answers: [{ text: "Pariz", km: 100 }, { text: "Paris", km: 100 }] },
+        { question: "Na kojoj rijeci leži Beograd?", answers: [{ text: "Sava i Dunav", km: 150 }, { text: "Dunav i Sava", km: 150 }, { text: "Dunav", km: 60 }, { text: "Sava", km: 60 }] },
+        { question: "Koji je najviši planinski vrh u Crnoj Gori?", answers: [{ text: "Zla Kolata", km: 150 }, { text: "Bobotov kuk", km: 100 }] },
+        { question: "Koja je hemijska oznaka za zlato?", answers: [{ text: "Au", km: 100 }] },
+        { question: "Koliko minuta traje jedno poluvrijeme u fudbalu?", answers: [{ text: "45", km: 60 }, { text: "četrdeset pet", km: 60 }] },
+        { question: "Koji je najveći okean na Zemlji?", answers: [{ text: "Tihi okean", km: 100 }, { text: "Pacifik", km: 100 }, { text: "Tihi", km: 60 }] },
+        { question: "Ko je napisao roman „Na Drini ćuprija“?", answers: [{ text: "Ivo Andrić", km: 100 }, { text: "Andrić", km: 60 }] },
+        { question: "U kom gradu se nalazi čuvena Petrovaradinska tvrđava?", answers: [{ text: "Novi Sad", km: 100 }] },
+        { question: "Koja planeta je najbliža Suncu?", answers: [{ text: "Merkur", km: 100 }] },
+        { question: "Koji zaliv u Crnoj Gori važi za jedan od najljepših na svijetu i odakle kreće naša ruta?", answers: [{ text: "Boka Kotorska", km: 150 }, { text: "Bokotorski zaliv", km: 150 }, { text: "Kotor", km: 60 }] }
+      ]
+    };
+
+    function loadConfig() {
+      try {
+        const raw = window.localStorage.getItem(STORAGE_KEY);
+        if (!raw) return JSON.parse(JSON.stringify(DEFAULT_DATA));
+        const parsed = JSON.parse(raw);
+        if (!parsed.transports || !Array.isArray(parsed.questions) || parsed.questions.length === 0) {
+          return JSON.parse(JSON.stringify(DEFAULT_DATA));
+        }
+        return parsed;
+      } catch (e) {
+        return JSON.parse(JSON.stringify(DEFAULT_DATA));
+      }
+    }
+
+    let gameConfig = loadConfig();
+
+    function saveConfig(newConfig) {
+      gameConfig = newConfig;
+      try {
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(gameConfig));
+      } catch (e) {}
+    }
+
+    function normalizeText(str) {
+      return String(str || "")
+        .trim().toLowerCase().replace(/đ/g, "dj")
+        .normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ");
+    }
+
+    let map = null, playerMarker = null, passedPolyline = null;
+
+    function initMap() {
+      if (typeof L === "undefined") {
+        document.getElementById("map").innerHTML = '<div class="map-fallback">Mapa se nije učitala (provjeri internet konekciju ili AdBlocker). Igra radi normalno i bez mape.</div>';
+        return;
+      }
+      try {
+        map = L.map("map", { zoomControl: true }).setView([44.1, 20.3], 7);
+        L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
+          attribution: "&copy; OpenStreetMap",
+          subdomains: "abcd",
+          maxZoom: 18
+        }).addTo(map);
+
+        const latLngs = ROUTE_CITIES.map(c => [c.lat, c.lng]);
+        L.polyline(latLngs, { color: "#475569", weight: 4, dashArray: "8, 8", opacity: 0.85 }).addTo(map);
+        passedPolyline = L.polyline([[ROUTE_CITIES[0].lat, ROUTE_CITIES[0].lng]], { color: "#38bdf8", weight: 5, opacity: 1 }).addTo(map);
+
+        ROUTE_CITIES.forEach((city, idx) => {
+          const isStart = idx === 0;
+          const isEnd = idx === ROUTE_CITIES.length - 1;
+          const circle = L.circleMarker([city.lat, city.lng], {
+            radius: isStart || isEnd ? 8 : 5,
+            fillColor: isStart ? "#10b981" : isEnd ? "#f59e0b" : "#94a3b8",
+            color: "#0b0f19",
+            weight: 2,
+            fillOpacity: 1
+          }).addTo(map);
+          circle.bindTooltip(isStart ? `🟢 START: ${city.name}` : isEnd ? `🏁 CILJ: ${city.name}` : city.name, {
+            permanent: isStart || isEnd,
+            direction: isStart ? "bottom" : "top",
+            className: "city-label"
+          });
+        });
+
+        playerMarker = L.marker([ROUTE_CITIES[0].lat, ROUTE_CITIES[0].lng], {
+          icon: L.divIcon({ className: "player-marker", html: "🧭", iconSize: [32, 32], iconAnchor: [16, 16] }),
+          zIndexOffset: 1000
+        }).addTo(map);
+
+        map.fitBounds(L.latLngBounds(latLngs), { padding: [35, 35] });
+      } catch (e) {
+        document.getElementById("map").innerHTML = '<div class="map-fallback">Nije moguće prikazati mapu u ovom okruženju.</div>';
+      }
+    }
+
+    function updateMapPosition(km) {
+      if (!map || !playerMarker || !passedPolyline) return getPositionAtKm(km);
+      const pos = getPositionAtKm(km);
+      playerMarker.setLatLng([pos.lat, pos.lng]);
+      const passedCoords = [];
+      for (let i = 0; i < ROUTE_SEGMENTS.length; i++) {
+        if (ROUTE_SEGMENTS[i].distFromStart <= km) passedCoords.push([ROUTE_SEGMENTS[i].lat, ROUTE_SEGMENTS[i].lng]);
+        else break;
+      }
+      passedCoords.push([pos.lat, pos.lng]);
+      passedPolyline.setLatLngs(passedCoords);
+      map.panTo([pos.lat, pos.lng], { animate: true, duration: 0.8 });
+      return pos;
+    }
+
+    let sessionQuestions = [], currentQIndex = 0, totalEarnedKm = 0, questionAnswered = false;
+
+    function startNewGame() {
+      sessionQuestions = gameConfig.questions.slice(0, 10);
+      currentQIndex = 0;
+      totalEarnedKm = 0;
+      questionAnswered = false;
+
+      document.getElementById("totalRouteLabel").textContent = `Subotica (${TOTAL_ROUTE_KM} km)`;
+      document.getElementById("endCard").style.display = "none";
+      document.getElementById("questionCard").style.display = "flex";
+      document.getElementById("feedbackBox").className = "feedback-box";
+      document.getElementById("feedbackBox").style.display = "none";
+
+      updateStatsAndProgress(0);
+      if (map) {
+        updateMapPosition(0);
+        map.fitBounds(L.latLngBounds(ROUTE_CITIES.map(c => [c.lat, c.lng])), { padding: [35, 35] });
+      }
+      renderCurrentQuestion();
+    }
+
+    function updateStatsAndProgress(km) {
+      const totalQ = sessionQuestions.length;
+      document.getElementById("statQuestion").textContent = `${Math.min(currentQIndex + 1, totalQ)} / ${totalQ}`;
+      document.getElementById("statKm").textContent = `${km} km`;
+      document.getElementById("statRemaining").textContent = `${Math.max(0, TOTAL_ROUTE_KM - km)} km`;
+      const pct = Math.min(100, Math.round((km / TOTAL_ROUTE_KM) * 100));
+      document.getElementById("progressPercent").textContent = `${pct}%`;
+      document.getElementById("progressFill").style.width = `${pct}%`;
+      const pos = getPositionAtKm(km);
+      document.getElementById("currentLocationText").innerHTML = km >= TOTAL_ROUTE_KM
+        ? `🎉 Stigao si na cilj: <strong>Subotica!</strong>`
+        : `📍 Trenutna pozicija: <strong>okolina grada ${pos.nearestCity}</strong>`;
+    }
+
+    function renderCurrentQuestion() {
+      if (currentQIndex >= sessionQuestions.length) return finishGame();
+      questionAnswered = false;
+      const qObj = sessionQuestions[currentQIndex];
+      const totalQ = sessionQuestions.length;
+
+      document.getElementById("statQuestion").textContent = `${currentQIndex + 1} / ${totalQ}`;
+      document.getElementById("qNumberLabel").textContent = `PITANJE ${currentQIndex + 1} OD ${totalQ}`;
+      document.getElementById("questionText").textContent = qObj.question;
+
+      const input = document.getElementById("answerInput");
+      input.value = "";
+      input.disabled = false;
+      document.getElementById("btnSubmitAnswer").disabled = false;
+      document.getElementById("btnSkipQuestion").disabled = false;
+      document.getElementById("feedbackBox").className = "feedback-box";
+      document.getElementById("feedbackBox").style.display = "none";
+      setTimeout(() => input.focus(), 50);
+    }
+
+    function handleAnswerSubmit(e) {
+      e.preventDefault();
+      if (questionAnswered) return;
+      const normUserAnswer = normalizeText(document.getElementById("answerInput").value);
+      if (!normUserAnswer) return;
+
+      questionAnswered = true;
+      lockQuestionInputs();
+
+      const qObj = sessionQuestions[currentQIndex];
+      let matchedAnswer = null;
+      for (const ans of qObj.answers) {
+        if (normalizeText(ans.text) === normUserAnswer && (!matchedAnswer || ans.km > matchedAnswer.km)) {
+          matchedAnswer = ans;
+        }
+      }
+
+      const feedbackBox = document.getElementById("feedbackBox");
+      const feedbackMsg = document.getElementById("feedbackMessage");
+      const transportBadge = document.getElementById("transportBadge");
+
+      if (matchedAnswer) {
+        const wonKm = Number(matchedAnswer.km);
+        totalEarnedKm += wonKm;
+        const tr = gameConfig.transports[wonKm] || { name: "Prevoz", icon: "🚗" };
+        feedbackBox.className = "feedback-box success";
+        feedbackBox.style.display = "flex";
+        feedbackMsg.textContent = `Svaka čast! Osvojio si ${wonKm} km i prevozom nastavljaš put!`;
+        document.getElementById("transportIcon").textContent = tr.icon || "🚗";
+        document.getElementById("transportText").textContent = `Dodijeljeni prevoz (${wonKm} km): ${tr.name}`;
+        transportBadge.style.display = "inline-flex";
+        updateStatsAndProgress(totalEarnedKm);
+        updateMapPosition(totalEarnedKm);
+      } else {
+        const examples = qObj.answers.map(a => `${a.text} (${a.km} km)`).join(", ");
+        feedbackBox.className = "feedback-box fail";
+        feedbackBox.style.display = "flex";
+        feedbackMsg.innerHTML = `Netačan odgovor! Ostaješ na istoj poziciji (0 km).<br><span style="font-size:0.85rem; color:#cbd5e1;">Prihvaćeni odgovori: ${examples}</span>`;
+        transportBadge.style.display = "none";
+      }
+
+      document.getElementById("btnNextQuestion").textContent =
+        currentQIndex + 1 >= sessionQuestions.length ? "Prikaži konačan rezultat 🏁" : "Sljedeće pitanje →";
+    }
+
+    function handleSkipQuestion() {
+      if (questionAnswered) return;
+      questionAnswered = true;
+      lockQuestionInputs();
+      const examples = sessionQuestions[currentQIndex].answers.map(a => `${a.text} (${a.km} km)`).join(", ");
+      const feedbackBox = document.getElementById("feedbackBox");
+      feedbackBox.className = "feedback-box fail";
+      feedbackBox.style.display = "flex";
+      document.getElementById("feedbackMessage").innerHTML = `Pitanje je preskočeno (0 km).<br><span style="font-size:0.85rem; color:#cbd5e1;">Tačni odgovori: ${examples}</span>`;
+      document.getElementById("transportBadge").style.display = "none";
+      document.getElementById("btnNextQuestion").textContent =
+        currentQIndex + 1 >= sessionQuestions.length ? "Prikaži konačan rezultat 🏁" : "Sljedeće pitanje →";
+    }
+
+    function lockQuestionInputs() {
+      document.getElementById("answerInput").disabled = true;
+      document.getElementById("btnSubmitAnswer").disabled = true;
+      document.getElementById("btnSkipQuestion").disabled = true;
+    }
+
+    function nextQuestion() {
+      currentQIndex++;
+      if (currentQIndex >= sessionQuestions.length) finishGame();
+      else renderCurrentQuestion();
+    }
+
+    function finishGame() {
+      document.getElementById("questionCard").style.display = "none";
+      document.getElementById("feedbackBox").style.display = "none";
+      const endCard = document.getElementById("endCard");
+      const pos = getPositionAtKm(totalEarnedKm);
+      const remaining = Math.max(0, TOTAL_ROUTE_KM - totalEarnedKm);
+
+      document.getElementById("endTitle").textContent = totalEarnedKm >= TOTAL_ROUTE_KM ? "🏆 Čestitamo! Stigao si u Suboticu!" : "🏁 Partija je završena!";
+      document.getElementById("endSummary").innerHTML = totalEarnedKm >= TOTAL_ROUTE_KM
+        ? `Ukupno si osvojio <strong>${totalEarnedKm} km</strong> i uspješno prešao cijelu rutu od Kotora do Subotice (${TOTAL_ROUTE_KM} km)!`
+        : `Ukupno si osvojio <strong>${totalEarnedKm} km</strong> od potrebnih ${TOTAL_ROUTE_KM} km.<br><br>Tvoje putovanje se završilo u blizini grada <strong>${pos.nearestCity}</strong>.<br>Do Subotice ti je nedostajalo još <strong>${remaining} km</strong>!`;
+      endCard.style.display = "flex";
+    }
+
+    let draftConfig = null;
+
+    function openEditor() {
+      draftConfig = JSON.parse(JSON.stringify(gameConfig));
+      renderEditorTransports();
+      renderEditorQuestions();
+      document.getElementById("editorModal").classList.add("active");
+    }
+
+    function closeEditor() {
+      document.getElementById("editorModal").classList.remove("active");
+    }
+
+    function renderEditorTransports() {
+      const grid = document.getElementById("transportsEditorGrid");
+      grid.innerHTML = "";
+      ALLOWED_KM_TIERS.forEach(km => {
+        const tr = draftConfig.transports[km] || { name: "Prevoz", icon: "🚗" };
+        const div = document.createElement("div");
+        div.className = "transport-edit-item";
+        div.innerHTML = `
+          <label>Nagrada: ${km} km</label>
+          <div style="display:flex; gap:8px;">
+            <input type="text" data-tr-icon="${km}" value="${escapeHtml(tr.icon)}" style="width:54px; text-align:center;" />
+            <input type="text" data-tr-name="${km}" value="${escapeHtml(tr.name)}" placeholder="Naziv prevoza..." />
+          </div>`;
+        grid.appendChild(div);
+      });
+    }
+
+    function renderEditorQuestions() {
+      const container = document.getElementById("questionsEditorList");
+      container.innerHTML = "";
+      draftConfig.questions.forEach((q, qIdx) => {
+        const card = document.createElement("div");
+        card.className = "question-edit-card";
+        const answersHtml = q.answers.map((ans, aIdx) => `
+          <div class="answer-row">
+            <input type="text" class="edit-ans-text" data-q="${qIdx}" data-a="${aIdx}" value="${escapeHtml(ans.text)}" placeholder="Prihvaćen odgovor..." />
+            <select class="edit-ans-km" data-q="${qIdx}" data-a="${aIdx}">
+              ${ALLOWED_KM_TIERS.map(tier => `<option value="${tier}" ${Number(ans.km) === tier ? "selected" : ""}>${tier} km</option>`).join("")}
+            </select>
+            <button type="button" class="btn-danger" style="padding:10px;" onclick="removeAnswerRow(${qIdx}, ${aIdx})">✕</button>
+          </div>`).join("");
+
+        card.innerHTML = `
+          <div class="q-edit-top">
+            <span class="q-edit-number">Pitanje #${qIdx + 1} ${qIdx < 10 ? "(aktivno u partiji)" : "(rezervno)"}</span>
+            <button type="button" class="btn-danger" style="padding:6px 10px; font-size:0.8rem;" onclick="removeQuestionCard(${qIdx})">🗑️ Obriši pitanje</button>
+          </div>
+          <input type="text" class="edit-q-text" data-q="${qIdx}" value="${escapeHtml(q.question)}" placeholder="Tekst pitanja..." />
+          <div style="font-size:0.82rem; color:var(--text-muted); font-weight:600;">Prihvaćeni odgovori i kilometraža:</div>
+          <div class="answers-list">${answersHtml}</div>
+          <div><button type="button" class="btn-secondary" style="font-size:0.82rem; padding:7px 12px;" onclick="addAnswerRow(${qIdx})">+ Dodaj još jedan prihvaćeni odgovor</button></div>`;
+        container.appendChild(card);
+      });
+    }
+
+    function syncDraftFromDOM() {
+      ALLOWED_KM_TIERS.forEach(km => {
+        const nameInput = document.querySelector(`input[data-tr-name="${km}"]`);
+        const iconInput = document.querySelector(`input[data-tr-icon="${km}"]`);
+        if (nameInput) {
+          draftConfig.transports[km] = {
+            name: nameInput.value.trim() || `Prevoz (${km} km)`,
+            icon: (iconInput && iconInput.value.trim()) || "🚗"
+          };
+        }
+      });
+      document.querySelectorAll(".edit-q-text").forEach(input => {
+        const qIdx = Number(input.dataset.q);
+        if (draftConfig.questions[qIdx]) draftConfig.questions[qIdx].question = input.value;
+      });
+      document.querySelectorAll(".edit-ans-text").forEach(input => {
+        const qIdx = Number(input.dataset.q), aIdx = Number(input.dataset.a);
+        if (draftConfig.questions[qIdx]?.answers[aIdx]) draftConfig.questions[qIdx].answers[aIdx].text = input.value;
+      });
+      document.querySelectorAll(".edit-ans-km").forEach(select => {
+        const qIdx = Number(select.dataset.q), aIdx = Number(select.dataset.a);
+        if (draftConfig.questions[qIdx]?.answers[aIdx]) draftConfig.questions[qIdx].answers[aIdx].km = Number(select.value);
+      });
+    }
+
+    window.addAnswerRow = function(qIdx) {
+      syncDraftFromDOM();
+      draftConfig.questions[qIdx].answers.push({ text: "", km: 100 });
+      renderEditorQuestions();
+    };
+
+    window.removeAnswerRow = function(qIdx, aIdx) {
+      syncDraftFromDOM();
+      if (draftConfig.questions[qIdx].answers.length <= 1) return alert("Svako pitanje mora imati bar jedan prihvaćen odgovor.");
+      draftConfig.questions[qIdx].answers.splice(aIdx, 1);
+      renderEditorQuestions();
+    };
+
+    window.removeQuestionCard = function(qIdx) {
+      syncDraftFromDOM();
+      if (draftConfig.questions.length <= 1) return alert("Igra mora imati bar jedno pitanje.");
+      draftConfig.questions.splice(qIdx, 1);
+      renderEditorQuestions();
+    };
+
+    function addNewQuestionCard() {
+      syncDraftFromDOM();
+      draftConfig.questions.push({ question: "Novo pitanje...", answers: [{ text: "Tačan odgovor", km: 100 }] });
+      renderEditorQuestions();
+      document.querySelector(".modal-body").scrollTop = document.querySelector(".modal-body").scrollHeight;
+    }
+
+    function saveEditorChanges() {
+      syncDraftFromDOM();
+      const cleanedQuestions = [];
+      for (let i = 0; i < draftConfig.questions.length; i++) {
+        const qText = draftConfig.questions[i].question.trim();
+        if (!qText) return alert(`Pitanje #${i + 1} nema unesen tekst!`);
+        const validAnswers = draftConfig.questions[i].answers
+          .map(a => ({ text: a.text.trim(), km: Number(a.km) || 15 }))
+          .filter(a => a.text.length > 0);
+        if (!validAnswers.length) return alert(`Pitanje #${i + 1} ("${qText}") mora imati bar jedan upisan odgovor!`);
+        cleanedQuestions.push({ question: qText, answers: validAnswers });
+      }
+      draftConfig.questions = cleanedQuestions;
+      saveConfig(draftConfig);
+      closeEditor();
+      showToast("✅ Sve izmjene su uspješno sačuvane!");
+      startNewGame();
+    }
+
+    function resetToFactoryDefaults() {
+      if (confirm("Da li sigurno želiš da vratiš početna pitanja i prevoze? Sve tvoje izmjene biće obrisane.")) {
+        try { window.localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+        gameConfig = JSON.parse(JSON.stringify(DEFAULT_DATA));
+        saveConfig(gameConfig);
+        if (document.getElementById("editorModal").classList.contains("active")) {
+          draftConfig = JSON.parse(JSON.stringify(gameConfig));
+          renderEditorTransports();
+          renderEditorQuestions();
+        }
+        showToast("↺ Vraćena su početna pitanja i prevozi!");
+        startNewGame();
+      }
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById("toast");
+      toast.textContent = msg;
+      toast.classList.add("show");
+      setTimeout(() => toast.classList.remove("show"), 3000);
+    }
+
+    function escapeHtml(text) {
+      return String(text || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    document.getElementById("answerForm").addEventListener("submit", handleAnswerSubmit);
+    document.getElementById("btnSkipQuestion").addEventListener("click", handleSkipQuestion);
+    document.getElementById("btnNextQuestion").addEventListener("click", nextQuestion);
+    document.getElementById("btnRestartGame").addEventListener("click", () => { startNewGame(); showToast("🔄 Nova partija je pokrenuta!"); });
+    document.getElementById("btnPlayAgainEnd").addEventListener("click", startNewGame);
+    document.getElementById("btnOpenEditor").addEventListener("click", openEditor);
+    document.getElementById("btnCloseEditor").addEventListener("click", closeEditor);
+    document.getElementById("btnCancelEditor").addEventListener("click", closeEditor);
+    document.getElementById("btnAddQuestion").addEventListener("click", addNewQuestionCard);
+    document.getElementById("btnSaveEditor").addEventListener("click", saveEditorChanges);
+    document.getElementById("btnResetDefaults").addEventListener("click", resetToFactoryDefaults);
+    document.getElementById("btnEditorResetDefaults").addEventListener("click", resetToFactoryDefaults);
+
+    function bootApp() {
+      initMap();
+      startNewGame();
+    }
+
+    if (document.readyState === "loading") {
+      window.addEventListener("DOMContentLoaded", bootApp);
+    } else {
+      bootApp();
+    }
+  </script>
+</body>
+</html>
